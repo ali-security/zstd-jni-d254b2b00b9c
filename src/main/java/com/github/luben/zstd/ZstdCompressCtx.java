@@ -61,11 +61,14 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Set compression level
      * @param level compression level, default: {@link Zstd#defaultCompressionLevel()}
      */
-    public ZstdCompressCtx setLevel(int level) {
+    public synchronized ZstdCompressCtx setLevel(int level) {
         ensureOpen();
         acquireSharedLock();
-        setLevel0(nativePtr, level);
-        releaseSharedLock();
+        try {
+            setLevel0(nativePtr, level);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
 
@@ -75,11 +78,14 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Enable or disable magicless frames
      * @param magiclessFlag A 32-bits magic number is written at start of frame, default: false
      */
-    public ZstdCompressCtx setMagicless(boolean magiclessFlag) {
+    public synchronized ZstdCompressCtx setMagicless(boolean magiclessFlag) {
         ensureOpen();
         acquireSharedLock();
-        Zstd.setCompressionMagicless(nativePtr, magiclessFlag);
-        releaseSharedLock();
+        try {
+            Zstd.setCompressionMagicless(nativePtr, magiclessFlag);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
 
@@ -87,17 +93,20 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Enable or disable compression checksums
      * @param checksumFlag A 32-bits checksum of content is written at end of frame, default: false
      */
-    public ZstdCompressCtx setChecksum(boolean checksumFlag) {
+    public synchronized ZstdCompressCtx setChecksum(boolean checksumFlag) {
         ensureOpen();
         acquireSharedLock();
-        setChecksum0(nativePtr, checksumFlag);
-        releaseSharedLock();
+        try {
+            setChecksum0(nativePtr, checksumFlag);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
     private static native void setChecksum0(long ptr, boolean checksumFlag);
 
 
-    public ZstdCompressCtx setWorkers(int workers) {
+    public synchronized ZstdCompressCtx setWorkers(int workers) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -111,7 +120,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setOverlapLog(int overlapLog) {
+    public synchronized ZstdCompressCtx setOverlapLog(int overlapLog) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -125,7 +134,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setJobSize(int jobSize) {
+    public synchronized ZstdCompressCtx setJobSize(int jobSize) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -139,7 +148,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setTargetLength(int targetLength) {
+    public synchronized ZstdCompressCtx setTargetLength(int targetLength) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -153,7 +162,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setMinMatch(int minMatch) {
+    public synchronized ZstdCompressCtx setMinMatch(int minMatch) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -167,7 +176,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setSearchLog(int searchLog) {
+    public synchronized ZstdCompressCtx setSearchLog(int searchLog) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -181,7 +190,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setChainLog(int chainLog) {
+    public synchronized ZstdCompressCtx setChainLog(int chainLog) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -195,7 +204,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setHashLog(int hashLog) {
+    public synchronized ZstdCompressCtx setHashLog(int hashLog) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -209,7 +218,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setWindowLog(int windowLog) {
+    public synchronized ZstdCompressCtx setWindowLog(int windowLog) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -223,7 +232,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
         return this;
     }
 
-    public ZstdCompressCtx setStrategy(int strategy) {
+    public synchronized ZstdCompressCtx setStrategy(int strategy) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -241,11 +250,14 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Enable or disable content size
      * @param contentSizeFlag Content size will be written into frame header _whenever known_, default: true
      */
-    public ZstdCompressCtx setContentSize(boolean contentSizeFlag) {
+    public synchronized ZstdCompressCtx setContentSize(boolean contentSizeFlag) {
         ensureOpen();
         acquireSharedLock();
-        setContentSize0(nativePtr, contentSizeFlag);
-        releaseSharedLock();
+        try {
+            setContentSize0(nativePtr, contentSizeFlag);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
     private static native void setContentSize0(long ptr, boolean contentSizeFlag);
@@ -254,11 +266,14 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Enable or disable dictID
      * @param dictIDFlag When applicable, dictionary's ID is written into frame header, default: true
      */
-    public ZstdCompressCtx setDictID(boolean dictIDFlag) {
+    public synchronized ZstdCompressCtx setDictID(boolean dictIDFlag) {
         ensureOpen();
         acquireSharedLock();
-        setDictID0(nativePtr, dictIDFlag);
-        releaseSharedLock();
+        try {
+            setDictID0(nativePtr, dictIDFlag);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
     private static native void setDictID0(long ptr, boolean dictIDFlag);
@@ -272,11 +287,14 @@ public class ZstdCompressCtx extends AutoCloseBase {
      *                  be decompressable in all context as they require more memory.
      *                  0 disables LDM.
      */
-    public ZstdCompressCtx setLong(int windowLog) {
+    public synchronized ZstdCompressCtx setLong(int windowLog) {
         ensureOpen();
         acquireSharedLock();
-        Zstd.setCompressionLong(nativePtr, windowLog);
-        releaseSharedLock();
+        try {
+            Zstd.setCompressionLong(nativePtr, windowLog);
+        } finally {
+            releaseSharedLock();
+        }
         return this;
     }
 
@@ -284,7 +302,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Register an external sequence producer
      * @param producer the user-defined {@link SequenceProducer} to register.
      */
-    public ZstdCompressCtx registerSequenceProducer(SequenceProducer producer) {
+    public synchronized ZstdCompressCtx registerSequenceProducer(SequenceProducer producer) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -315,7 +333,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * @param fallbackFlag fall back to the default internal sequence producer if an external
      *                     sequence producer returns an error code, default: false
      */
-    public ZstdCompressCtx setSequenceProducerFallback(boolean fallbackFlag) {
+    public synchronized ZstdCompressCtx setSequenceProducerFallback(boolean fallbackFlag) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -334,7 +352,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * encoded as repcodes.
      * @param searchRepcodes whether to search for repcodes
      */
-    public ZstdCompressCtx setSearchForExternalRepcodes(Zstd.ParamSwitch searchRepcodes) {
+    public synchronized ZstdCompressCtx setSearchForExternalRepcodes(Zstd.ParamSwitch searchRepcodes) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -353,7 +371,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * and with external sequence producers.
      * @param validateSequences whether to enable sequence validation
      */
-    public ZstdCompressCtx setValidateSequences(Zstd.ParamSwitch validateSequences) {
+    public synchronized ZstdCompressCtx setValidateSequences(Zstd.ParamSwitch validateSequences) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -371,7 +389,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Enable or disable long-distance matching.
      * @param ldm whether to enable long-distance matching.
      */
-    public ZstdCompressCtx setEnableLongDistanceMatching(Zstd.ParamSwitch enableLDM) {
+    public synchronized ZstdCompressCtx setEnableLongDistanceMatching(Zstd.ParamSwitch enableLDM) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -395,11 +413,11 @@ public class ZstdCompressCtx extends AutoCloseBase {
      *
      * @param dict the dictionary or `null` to remove loaded dictionary
      */
-    public ZstdCompressCtx loadDict(ZstdDictCompress dict) {
+    public synchronized ZstdCompressCtx loadDict(ZstdDictCompress dict) {
         ensureOpen();
         acquireSharedLock();
-        dict.acquireSharedLock();
         try {
+            dict.acquireSharedLock();
             long result = loadCDictFast0(nativePtr, dict);
             if (Zstd.isError(result)) {
                 dict.releaseSharedLock();
@@ -422,7 +440,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      *
      * @param dict the dictionary or `null` to remove loaded dictionary
      */
-    public ZstdCompressCtx loadDict(byte[] dict) {
+    public synchronized ZstdCompressCtx loadDict(byte[] dict) {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -445,7 +463,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Tells how much data has been ingested (read from input),
      * consumed (input actually compressed) and produced (output) for current frame.
      */
-    public ZstdFrameProgression getFrameProgression() {
+    public synchronized ZstdFrameProgression getFrameProgression() {
         ensureOpen();
         return getFrameProgression0(nativePtr);
     }
@@ -455,7 +473,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * Clear all state and parameters from the compression context. This leaves the object in a
      * state identical to a newly created compression context.
      */
-    public void reset() {
+    public synchronized void reset() {
         ensureOpen();
         acquireSharedLock();
         try {
@@ -481,7 +499,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      *
      * Attempting to compress more or less than the pledged size will result in an error.
      */
-    public void setPledgedSrcSize(long srcSize) {
+    public synchronized void setPledgedSrcSize(long srcSize) {
         ensureOpen();
         long result = setPledgedSrcSize0(nativePtr, srcSize);
         if (Zstd.isError(result)) {
@@ -499,7 +517,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * @param endOp directive for handling the end of the stream
      * @return true if all state has been flushed from internal buffers
      */
-    public boolean compressDirectByteBufferStream(ByteBuffer dst, ByteBuffer src, EndDirective endOp) {
+    public synchronized boolean compressDirectByteBufferStream(ByteBuffer dst, ByteBuffer src, EndDirective endOp) {
         ensureOpen();
         long result = compressDirectByteBufferStream0(nativePtr, dst, dst.position(), dst.limit(), src, src.position(), src.limit(), endOp.value());
         if ((result & 0x80000000L) != 0) {
@@ -536,7 +554,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * @param srcSize the length of 'srcBuff' (after 'srcOffset')
      * @return  the number of bytes written into buffer 'dstBuff'.
      */
-    public int compressDirectByteBuffer(ByteBuffer dstBuff, int dstOffset, int dstSize, ByteBuffer srcBuff, int srcOffset, int srcSize) {
+    public synchronized int compressDirectByteBuffer(ByteBuffer dstBuff, int dstOffset, int dstSize, ByteBuffer srcBuff, int srcOffset, int srcSize) {
         ensureOpen();
         if (!srcBuff.isDirect()) {
             throw new IllegalArgumentException("srcBuff must be a direct buffer");
@@ -580,7 +598,7 @@ public class ZstdCompressCtx extends AutoCloseBase {
      * @param srcSize the length of 'srcBuff' (after 'srcOffset')
      * @return  the number of bytes written into buffer 'dstBuff'.
      */
-    public int compressByteArray(byte[] dstBuff, int dstOffset, int dstSize, byte[] srcBuff, int srcOffset, int srcSize) {
+    public synchronized int compressByteArray(byte[] dstBuff, int dstOffset, int dstSize, byte[] srcBuff, int srcOffset, int srcSize) {
         Objects.checkFromIndexSize(srcOffset, srcSize, srcBuff.length);
         Objects.checkFromIndexSize(dstOffset, dstSize, dstBuff.length);
 
