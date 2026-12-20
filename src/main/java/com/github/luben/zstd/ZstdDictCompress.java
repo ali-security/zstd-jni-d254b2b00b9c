@@ -84,14 +84,15 @@ public class ZstdDictCompress extends SharedDictBase {
      */
     public ZstdDictCompress(ByteBuffer dict, int level, boolean byReference) {
 	this.level = level;
-	int length = dict.limit() - dict.position();
+        int pos = dict.position();
+        int length = dict.limit() - pos;
         if (!dict.isDirect()) {
             throw new IllegalArgumentException("dict must be a direct buffer");
         }
         if (length < 0) {
             throw new IllegalArgumentException("dict cannot be empty.");
         }
-	initDirect(dict, dict.position(), length, level, byReference ? 1 : 0);
+	initDirect(dict, pos, length, level, byReference ? 1 : 0);
 
         if (nativePtr == 0L) {
            throw new IllegalStateException("ZSTD_createCDict failed");
