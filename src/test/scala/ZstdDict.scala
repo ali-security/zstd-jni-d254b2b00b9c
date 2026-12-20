@@ -44,6 +44,36 @@ class ZstdDictSpec extends AnyFlatSpec {
     os.toByteArray
   }
 
+  /**
+   * Runs `action` on another thread and waits until that thread either blocks to enter
+   * a monitor or completes, recording which of the two happened in `stateWhileRunning`.
+   */
+  class ConcurrentCall(action: () => Unit) {
+    @volatile var error: Throwable = null
+    private val thread = new Thread(new Runnable {
+      override def run(): Unit = {
+        try action() catch { case t: Throwable => error = t }
+      }
+    })
+    thread.setDaemon(true)
+    thread.start()
+
+    val stateWhileRunning: Thread.State = {
+      val deadline = System.nanoTime() + 10L * 1000 * 1000 * 1000
+      var state = thread.getState
+      while (state != Thread.State.BLOCKED && state != Thread.State.TERMINATED && System.nanoTime() < deadline) {
+        Thread.sleep(1)
+        state = thread.getState
+      }
+      state
+    }
+
+    def join(): Unit = {
+      thread.join(10000)
+      assert(!thread.isAlive)
+    }
+  }
+
   "Zstd" should "report error when failing to make a dict" in {
     val src = source.sliding(28, 28).take(4).map(_.toArray)
     val trainer = new ZstdDictTrainer(1024 * 1024, 32 * 1024)
@@ -712,6 +742,108 @@ class ZstdDictSpec extends AnyFlatSpec {
       os.flip
 
       assert(Zstd.getDictIdFromFrameBuffer(os) == Zstd.getDictIdFromDict(dict2))
+    }
+
+    it should s"not let other threads use a ZstdDirectBufferCompressingStream while it compresses, flushes or closes with legacy $legacy" in {
+      val cdict  = new ZstdDictCompress(dict, 0, dict.length, 1)
+      val cdict2 = new ZstdDictCompress(dict2, 0, dict2.length, 1)
+      val size   = input.length
+      val os     = ByteBuffer.allocateDirect(Zstd.compressBound(size.toLong).toInt)
+      // no room in the target at first, so compress calls flushBuffer right after
+      // it initialized the native stream, while it is still in progress
+      os.limit(0)
+      val ib     = ByteBuffer.allocateDirect(size)
+      ib.put(input)
+      ib.flip
+
+      // made from another thread each time flushBuffer runs, i.e. while compress,
+      // flush or close is in progress on the stream
+      var concurrentCall: ZstdDirectBufferCompressingStreamNoFinalizer => Unit = null
+      var calls = Vector.empty[ConcurrentCall]
+      val owner = Thread.currentThread()
+      val osw = new ZstdDirectBufferCompressingStreamNoFinalizer(os, 1) {
+        override protected def flushBuffer(toFlush: ByteBuffer): ByteBuffer = {
+          if (Thread.currentThread() eq owner) {
+            val stream = this
+            val call   = concurrentCall
+            calls = calls :+ new ConcurrentCall(() => call(stream))
+          }
+          toFlush.limit(toFlush.capacity)
+          toFlush
+        }
+      }
+      osw.setDict(cdict)
+      // switching the dict while compress initializes the native stream with it releases
+      // the dict in use (use after free once closed), it has to wait for compress instead
+      // each concurrent call is let to complete before the next one on the stream
+      concurrentCall = s => { s.setDict(cdict2); () }
+      osw.compress(ib)
+      calls.foreach(_.join())
+      concurrentCall = s => { s.setDict(dict2); () }
+      osw.flush()
+      calls.foreach(_.join())
+      concurrentCall = s => s.flush()
+      osw.close()
+      calls.foreach(_.join())
+
+      assert(calls.size == 3)
+      // every concurrent call waited for the one in progress on the stream to return
+      assert(calls.map(_.stateWhileRunning) == Vector.fill(3)(Thread.State.BLOCKED))
+      // and then found the stream initialized or closed
+      assert(calls(0).error.isInstanceOf[IllegalStateException])
+      assert(calls(1).error.isInstanceOf[IllegalStateException])
+      assert(calls(2).error.isInstanceOf[IOException])
+      // the stream released the dict it used and never referenced the other one
+      cdict.close
+      cdict2.close
+      os.flip
+
+      assert(Zstd.getDictIdFromFrameBuffer(os) == Zstd.getDictIdFromDict(dict))
+      val compressed = new Array[Byte](os.remaining)
+      os.get(compressed)
+      assert(input.toSeq == Zstd.decompress(compressed, dict, size).toSeq)
+    }
+
+    it should s"not let other threads close a ZstdDirectBufferDecompressingStream while it reads with legacy $legacy" in {
+      val compressed = Zstd.compressUsingDict(input, dict, 1)
+      val src        = ByteBuffer.allocateDirect(compressed.length)
+      src.put(compressed)
+      src.flip
+
+      val ddict = new ZstdDictDecompress(dict)
+      var calls = Vector.empty[ConcurrentCall]
+      val zis   = new ZstdDirectBufferDecompressingStreamNoFinalizer(src) {
+        override protected def refill(toRefill: ByteBuffer): ByteBuffer = {
+          // closing frees the native stream and releases the dict, it has to wait
+          // for the read in progress to return instead of pulling them from under it
+          if (calls.isEmpty) {
+            val stream = this
+            calls = calls :+ new ConcurrentCall(() => stream.close())
+          }
+          toRefill
+        }
+      }
+      zis.setDict(ddict)
+      val output = ByteBuffer.allocateDirect(input.length + 128 * 1024)
+      while (calls.isEmpty && zis.hasRemaining) {
+        zis.read(output)
+      }
+      calls.foreach(_.join())
+
+      assert(calls.size == 1)
+      assert(calls(0).stateWhileRunning == Thread.State.BLOCKED)
+      assert(calls(0).error == null)
+      // the read in progress completed before the stream got closed
+      output.flip
+      val decompressed = new Array[Byte](output.remaining)
+      output.get(decompressed)
+      assert(input.toSeq == decompressed.toSeq)
+      assert(!zis.hasRemaining)
+      intercept[IOException] {
+        zis.read(output)
+      }
+      // closing the stream released the dict
+      ddict.close
     }
 
     def decompressDirectBufferStream(zis: ZstdDirectBufferDecompressingStreamNoFinalizer): Array[Byte] = {
