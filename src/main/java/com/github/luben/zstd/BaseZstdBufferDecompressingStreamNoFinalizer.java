@@ -43,7 +43,7 @@ public abstract class BaseZstdBufferDecompressingStreamNoFinalizer implements Cl
         return !closed && !streamEnd && (source.hasRemaining() || !finishedFrame);
     }
 
-    public BaseZstdBufferDecompressingStreamNoFinalizer setDict(byte[] dict) throws IOException {
+    public synchronized BaseZstdBufferDecompressingStreamNoFinalizer setDict(byte[] dict) throws IOException {
         Objects.requireNonNull(dict, "dict");
         if (closed) {
             throw new IOException("Stream closed");
@@ -55,7 +55,7 @@ public abstract class BaseZstdBufferDecompressingStreamNoFinalizer implements Cl
         return this;
     }
 
-    public BaseZstdBufferDecompressingStreamNoFinalizer setDict(ZstdDictDecompress dict) throws IOException {
+    public synchronized BaseZstdBufferDecompressingStreamNoFinalizer setDict(ZstdDictDecompress dict) throws IOException {
         Objects.requireNonNull(dict, "dict");
         if (closed) {
             throw new IOException("Stream closed");
@@ -82,7 +82,7 @@ public abstract class BaseZstdBufferDecompressingStreamNoFinalizer implements Cl
      *
      * @see <a href="https://github.com/facebook/zstd/blob/0525d1cec64a8df749ff293ee476f616de79f7b0/lib/zstd.h#L606"> Zstd's ZSTD_d_windowLogMax parameter</a>
      */
-    public BaseZstdBufferDecompressingStreamNoFinalizer setLongMax(int windowLogMax) throws IOException {
+    public synchronized BaseZstdBufferDecompressingStreamNoFinalizer setLongMax(int windowLogMax) throws IOException {
         if (closed) {
             throw new IOException("Stream closed");
         }
@@ -93,7 +93,7 @@ public abstract class BaseZstdBufferDecompressingStreamNoFinalizer implements Cl
         return this;
     }
 
-    int readInternal(ByteBuffer target, boolean isDirectBufferRequired) throws IOException {
+    synchronized int readInternal(ByteBuffer target, boolean isDirectBufferRequired) throws IOException {
         if (closed) {
             throw new IOException("Stream closed");
         }
@@ -129,7 +129,7 @@ public abstract class BaseZstdBufferDecompressingStreamNoFinalizer implements Cl
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         if (!closed) {
             try {
                 freeDStream(stream);
