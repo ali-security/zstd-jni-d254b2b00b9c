@@ -333,7 +333,7 @@ addArtifact(Artifact(nameValue, "linux_riscv64"), Linux_riscv64 / packageBin)
 lazy val Aix_ppc64 = config("aix_ppc64").extend(Compile)
 inConfig(Aix_ppc64)(Defaults.compileSettings)
 Aix_ppc64 / packageBin / mappings := {
-  (file(s"target/classes/aix/ppc64/libzstd-jni-${version.value}.so"), s"aix/ppc64/libzstd-jni-${version.value}.so") :: classes
+  ((file(s"target/classes/aix/ppc64/libzstd-jni-${version.value}.so"), s"aix/ppc64/libzstd-jni-${version.value}.so") :: classes).filter(_._1.exists)
 }
 addArtifact(Artifact(nameValue, "aix_ppc64"), Aix_ppc64 / packageBin)
 
